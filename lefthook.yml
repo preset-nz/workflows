@@ -4,6 +4,8 @@
 pre-commit:
   parallel: true
   commands:
+    arborist-guard:
+      run: if command -v arborist >/dev/null; then arborist guard; fi
     actionlint:
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}
