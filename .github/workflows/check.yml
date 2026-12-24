@@ -27,7 +27,7 @@ on:
         type: boolean
         default: false
       packages:
-        description: Clone preset-nz/packages to ../../packages, for an app that takes a package by path or link.
+        description: Clone preset-nz/packages to ../../packages/main, for an app that takes a package by path or link.
         type: boolean
         default: false
       packages-ref:
@@ -54,15 +54,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Where the app's committed `path = "../../packages/…"` and
-      # `link:../../packages/…` point on a machine. actions/checkout can't write
+      # Where the app's committed `path = "../../packages/main/…"` and
+      # `link:../../packages/main/…` point on a machine. actions/checkout can't write
       # outside the workspace; the repo is public, so a plain clone needs no token.
       - name: Clone preset-nz/packages beside the app
         if: inputs.packages
         env:
           PACKAGES_REF: ${{ inputs.packages-ref }}
         run: |
-          dest="$GITHUB_WORKSPACE/../../packages"
+          dest="$GITHUB_WORKSPACE/../../packages/main"
           git clone -q --filter=blob:none https://github.com/preset-nz/packages.git "$dest"
           git -C "$dest" checkout -q "$PACKAGES_REF"
           echo "preset-nz/packages at $(git -C "$dest" rev-parse --short HEAD) ($PACKAGES_REF)"
@@ -116,7 +116,7 @@ jobs:
 
       - name: Install the linked packages' dependencies
         if: inputs.packages && steps.detect.outputs.links == 'true'
-        run: pnpm --dir "$GITHUB_WORKSPACE/../../packages" install --frozen-lockfile
+        run: pnpm --dir "$GITHUB_WORKSPACE/../../packages/main" install --frozen-lockfile
 
       - name: Install JavaScript dependencies
         if: steps.detect.outputs.pnpm == 'true'
