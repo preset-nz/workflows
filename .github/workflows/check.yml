@@ -67,6 +67,52 @@ jobs:
           git -C "$dest" checkout -q "$PACKAGES_REF"
           echo "preset-nz/packages at $(git -C "$dest" rev-parse --short HEAD) ($PACKAGES_REF)"
 
+      # A branch may point at a package folder that is only on the author's machine,
+      # while the package waits for its release. That can't build here, so say which
+      # one and stop before anything is installed.
+      - name: Look for unpublished packages
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys, tomllib
+
+          root = pathlib.Path.cwd().resolve()
+          missing = []
+
+          def paths(value):
+              if isinstance(value, dict):
+                  for key, inner in value.items():
+                      if key == "path" and isinstance(inner, str):
+                          yield inner
+                      else:
+                          yield from paths(inner)
+              elif isinstance(value, list):
+                  for inner in value:
+                      yield from paths(inner)
+
+          def look(file, folder, manifest):
+              there = pathlib.Path(os.path.normpath(file.parent / folder))
+              if not there.is_relative_to(root) and not (there / manifest).is_file():
+                  missing.append(f"{file.relative_to(root)} needs {folder}")
+
+          for here, folders, files in os.walk(root):
+              folders[:] = [f for f in folders if f not in {"node_modules", "target", ".git"}]
+              if "Cargo.toml" in files:
+                  file = pathlib.Path(here, "Cargo.toml")
+                  for folder in paths(tomllib.loads(file.read_text())):
+                      look(file, folder, "Cargo.toml")
+              if "package.json" in files:
+                  file = pathlib.Path(here, "package.json")
+                  data = json.loads(file.read_text())
+                  for group in ("dependencies", "devDependencies", "optionalDependencies"):
+                      for source in data.get(group, {}).values():
+                          if source.startswith("link:"):
+                              look(file, source.removeprefix("link:"), "package.json")
+
+          for line in missing:
+              print(f"::error title=Unpublished package::{line}, which is not in this checkout")
+          sys.exit(1 if missing else 0)
+          PY
+
       # pnpm if there is a package.json; Rust if there is a rust-toolchain.toml
       # or a Cargo.toml within two directories of the root (src-tauri/, crates/x/).
       - name: Detect toolchains
