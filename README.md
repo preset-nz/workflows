@@ -57,7 +57,7 @@ It has `permissions: contents: read`, and a newer push to the same ref cancels t
 ## Toolchains come from the repo
 
 - pnpm: `"packageManager": "pnpm@11.1.1"` in `package.json`.
-- Rust: `rust-toolchain.toml` with `channel = "stable"` and the components the repo uses. The version floats, so CI can run ahead of a machine that hasn't run `rustup update`.
+- Rust: `rust-toolchain.toml` with one version (`channel = "1.101.0"`) and the components the repo uses, so CI and every machine run the same compiler and lints.
 
 ## Versioning
 
