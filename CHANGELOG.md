@@ -1,4 +1,14 @@
 # Changelog
+## 0.1.4 (2026-12-29)
+
+### Features
+
+- look for unpublished packages first, and stop there
+
+### Fixes
+
+- clone packages to packages/main, where apps link
+
 ## 0.1.3 (2026-10-20)
 
 ### Features
